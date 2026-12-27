@@ -223,7 +223,7 @@
         <li>Vercel → הפרויקט <code>morcafe</code> → לשונית <b>Storage</b> → <b>Create Database</b> → <b>Upstash for Redis</b> (מסלול חינמי) → לחבר לפרויקט.</li>
         <li>Deployments → <b>Redeploy</b>.</li>
       </ol>
-      אין צורך בהגדרת סיסמה נפרדת ב-Environment Variables — הכניסה הראשונה נעשית עם סיסמת ברירת המחדל, ומיד אחר כך קובעים סיסמה אישית בתיבה "שינוי סיסמה אישית" למטה.
+      לכניסה הראשונה מגדירים ב־Vercel משתנה בשם ADMIN_PASSWORD (Settings → Environment Variables), עושים Redeploy, ומיד אחרי הכניסה קובעים סיסמה אישית בתיבה "שינוי סיסמה אישית" למטה.
     </div>
 
     <div class="adm-switchcard" id="switchCard">
@@ -313,7 +313,7 @@
 
     <section class="adm-card">
       <h2>שינוי סיסמה אישית</h2>
-      <p class="adm-hint">אפשר לקבוע כאן סיסמה אישית לכניסה לפאנל הזה — היא נשמרת מוצפנת (hash) ולא בטקסט גלוי. ברגע שהיא נשמרת, סיסמת ברירת המחדל המובנית מפסיקה לעבוד לצמיתות. אם הוגדרה גם סיסמה ב־Vercel (ADMIN_PASSWORD), היא ממשיכה לעבוד במקביל כגיבוי נוסף.</p>
+      <p class="adm-hint">אפשר לקבוע כאן סיסמה אישית לכניסה לפאנל הזה — היא נשמרת מוצפנת (hash) ולא בטקסט גלוי. אם הוגדרה גם סיסמה ב־Vercel (ADMIN_PASSWORD), היא ממשיכה לעבוד במקביל כגיבוי נוסף.</p>
       <div class="adm-row">
         <div class="adm-field" id="wrapNewPw">
           <label for="fNewPw">סיסמה חדשה <span class="adm-sub">(לפחות 8 תווים)</span></label>

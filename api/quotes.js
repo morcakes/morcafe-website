@@ -7,8 +7,7 @@
       | { action: "settings", settings } | { action: "logout" }
 
    Login uses the owner's personal password from /admin.html (the scrypt
-   hash in morcafe:adminAuth). The bootstrap default in banner.js is never
-   accepted here: until a personal password is set, nobody can log in.
+   hash in morcafe:adminAuth). Until one is set, nobody can log in here.
 
    A session is a random token in an HttpOnly cookie. Only its hash is
    stored, and it is tied to the current password, so changing the password
