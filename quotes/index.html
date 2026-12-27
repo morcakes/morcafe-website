@@ -136,6 +136,11 @@ section{scroll-margin-top:72px}
 <label>מספר הצעה (לא חובה)<input id="i-no" data-k="no" autocomplete="off" placeholder="מתוכנת החשבוניות"></label>
 <label>תוקף בימים<input id="i-days" data-k="days" inputmode="numeric"></label>
 </div></section>
+<style>
+.tk{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 12px;padding:13px 0;border-top:1px solid var(--line);cursor:pointer;align-items:start}
+.tk input{width:26px;min-height:26px;height:26px;margin:0;accent-color:var(--go)}.tk b{line-height:26px}.tk p{grid-column:2;color:var(--soft);font-size:16px;white-space:pre-line}
+</style>
+<section id="s-tk"><h2>תנאים וחתימה</h2><p class="sub">מה שמסומן יודפס בסוף ההצעה. הצעה חדשה נפתחת עם הסימון האחרון.</p><button id="tkall" style="margin-bottom:12px"></button><div id="tks"></div></section>
 </div>
 
 <style>
@@ -149,7 +154,7 @@ section{scroll-margin-top:72px}
 #toast{position:fixed;inset:auto 16px 88px;margin:auto;max-width:430px;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;z-index:9;box-shadow:0 0 0 2px var(--bg)}#toast button{color:inherit;border-color:currentColor}
 </style>
 <aside class="sum" id="s-sum" aria-label="סיכום ההצעה"><h2>סיכום</h2><ol id="lines"></ol><div class="tot" id="tot"></div>
-<p class="warn" id="old" hidden>ההצעה מחושבת לפי המחירים שנשמרו בה. <button id="fresh">עדכון למחירון הנוכחי</button></p>
+<p class="warn" id="old" hidden>ההצעה מוצגת לפי המחירים והתנאים שנשמרו בה. <button id="fresh">עדכון למחירון הנוכחי</button></p>
 <div class="acts"><button class="main" data-go="preview">תצוגה ושליחה</button><button id="save">שמירת ההצעה</button><button id="new">הצעה חדשה</button></div></aside>
 </div>
 
@@ -180,7 +185,8 @@ section{scroll-margin-top:72px}
 <h2 style="margin:34px 0 12px">מה מופיע בכל הצעה</h2>
 <div class="f"><label>מע״מ (%)<input id="s-vat" data-s="vat" inputmode="decimal"></label><label>תוקף ברירת מחדל (ימים)<input id="s-days" data-s="days" inputmode="numeric"></label>
 <label class="w">פרטי העסק בתחתית<textarea id="s-biz" data-s="biz" rows="2"></textarea></label>
-<label class="w">תנאים קבועים (מקדמה, ביטול, תשלום)<textarea id="s-terms" data-s="terms" rows="3" placeholder="ריק כרגע. מה שייכתב כאן יופיע בכל הצעה."></textarea></label></div></div>
+<label>מקדמה (%)<input id="s-dep" data-s="dep" inputmode="decimal"></label><div class="w" id="tted"></div>
+<label class="w">תנאי נוסף שמופיע תמיד, בלי סימון<textarea id="s-terms" data-s="terms" rows="3" placeholder="ריק כרגע."></textarea></label></div></div>
 </main>
 <div id="bar" role="region" aria-label="סכום ההצעה"><div class="wrap"><div aria-live="polite" aria-atomic="true"><b id="bt"></b><small id="bs"></small></div><button data-go="preview">תצוגה ושליחה</button></div></div>
 <div id="toast" role="status" hidden><span></span><button hidden>ביטול</button></div>
@@ -237,8 +243,14 @@ const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const fd=s=>{if(!s)return'';const d=pd(s);return d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear()};
 const fdw=s=>s?new Intl.DateTimeFormat('he-IL',{weekday:'long'}).format(pd(s))+', '+fd(s):'';
 const clone=o=>JSON.parse(JSON.stringify(o));
-const DEF={vat:18,days:14,biz:'מורקפה | קיבוץ עלומים | 054-779-2646 | https://MorCafe.co.il/',terms:'',prices:{}};
-const blank=()=>({id:'',status:'טיוטה',name:'',contact:'',phone:'',event:'',guests:'25',date:'',time:'',place:'',pk:{},q:{},fl:{},cu:[],ship:'pickup',fee:'',disc:'',dtype:'p',notes:'',no:'',days:null,vat:null,pr:null,issued:''});
+const TK=[
+{k:'dep',n:'שריון תאריך ומקדמה',x:'שריון תאריך ומקדמה: התאריך משוריין סופית רק לאחר חתימה על הצעה זו ותשלום מקדמה בסך {מקדמה}. היתרה תשולם בשוטף +30.'},
+{k:'qty',n:'עדכון כמות סועדים סופית',x:'עדכון כמות סועדים סופית: ניתן לעדכן את כמות המנות (עד 10% כלפי מטה וללא הגבלה כלפי מעלה) עד 72 שעות לפני מועד האירוע. חיוב סופי ייקבע לפי הכמות שתאושר במועד זה או בפועל (הגבוה מביניהם).'},
+{k:'alr',n:'אלרגנים ורגישויות',x:'אלרגנים ורגישויות: המטבח פועל בסביבה שאינה סטרילית מאלרגנים.'},
+{k:'can',n:'מדיניות ביטולים',x:'מדיניות ביטולים:\n- ביטול עד 14 ימי עסקים לפני האירוע - החזר מלא של המקדמה.\n- ביטול בין 14 ל-4 ימי עסקים - חיוב 15% (דמי המקדמה).\n- ביטול פחות מ-72 שעות לפני האירוע - חיוב 50% מסכום ההזמנה עקב רכש חומרי גלם והכנות.'},
+{k:'sig',n:'שורת חתימה'}];
+const DEF={vat:18,days:14,dep:10,tt:{},biz:'מורקפה | קיבוץ עלומים | 054-779-2646 | https://MorCafe.co.il/',terms:'',prices:{}};
+const blank=()=>({tk:LS.get('mq-tk')||{},tx:null,dep:null,id:'',status:'טיוטה',name:'',contact:'',phone:'',event:'',guests:'25',date:'',time:'',place:'',pk:{},q:{},fl:{},cu:[],ship:'pickup',fee:'',disc:'',dtype:'p',notes:'',no:'',days:null,vat:null,pr:null,issued:''});
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let set={...DEF,...(LS.get('mq-set')||{})},S=blank(),quotes=LS.get('mq-quotes')||[],db=null,dbReady=false,setReady=false,view='build',pages=[];
 
@@ -247,6 +259,10 @@ const base=id=>(PK.find(x=>x.id===id)||IT.find(x=>x.id===id)).p;
 const cur=id=>set.prices[id]??base(id);
 const price=id=>S.pr?.[id]??cur(id);
 const vatOf=()=>S.vat??num(set.vat);
+/* terms: the wording saved with the quote, else the wording in the price list tab */
+const depOf=()=>S.dep??num(set.dep),raw=k=>S.tx?.[k.k]??set.tt?.[k.k]??k.x;
+const term=(k,c)=>raw(k).replaceAll('{מקדמה}',`${depOf()}% (${nis(r2(c.total*depOf()/100))})`).trim();
+const terms=c=>TK.filter(k=>k.x&&S.tk[k.k]).map(k=>term(k,c)).filter(Boolean);
 const dnOf=id=>num(S.pk[id]?.dn??S.guests);
 function pkLines(p,n){const c=S.pk[p.id]?.s||{};return p.i.map(l=>{let t=(n===25||l.length<2)?l[0]:l[1];
  if(t==='{alt}'){const a=c.alt||[];const x={'מיני פיתות':'{n} מיני פיתות במילוי חביתה או קציצות ירק','מיני פרעצל':'{n} מיני פרעצל במילויים שונים: שמנת סלמון, קרפצ׳יו סלק, קפרזה'};t=a.length?a.map(k=>x[k]).join(' + '):'{n} מיני פיתות או מיני פרעצל, לבחירה'}
@@ -272,6 +288,8 @@ ${p.o.map(o=>`<div class="opt"><span>${o.t} <i data-cnt="${p.id}.${o.k}"></i></s
 <ul data-inc="${p.id}"></ul></div></div>`).join('');
 for(const c of['savory','sweet','more'])$('r-'+c).innerHTML=IT.filter(i=>i.c===c).map(i=>`<div class="row" data-r="${i.id}"><div><b>${i.n}</b>${i.d?`<p>${i.d}</p>`:''}${i.p==null?`<label class="ask"><input id="a-${i.id}" data-ask="${i.id}" inputmode="decimal" placeholder="מחיר"> ₪ ${i.u}</label>`:`<div class="price"><span data-pr="${i.id}"></span> <small>${i.u}</small></div>`}</div>${step(i.id,i.n)}${i.f?`<div class="seg" data-fs="${i.id}">${i.f.map(x=>`<button class="chip" data-fl="${i.id}" data-v="${x}">${x}</button>`).join('')}</div>`:''}</div>`).join('');
 $('plist').innerHTML=[['תפריטים לפי סועדים',PK.map(p=>({...p,u:'לאדם'}))],['מלוחים',IT.filter(i=>i.c==='savory')],['מתוקים',IT.filter(i=>i.c==='sweet')],['תוספות',IT.filter(i=>i.c==='more')]].map(([t,a])=>`<h3 style="margin:22px 0 6px">${t}</h3>`+a.map(i=>`<label class="pl"><span>${i.n}<span>${i.u}</span></span><input id="p-${i.id}" data-pp="${i.id}" inputmode="decimal" placeholder="ללא"></label>`).join('')).join('');
+$('tks').innerHTML=TK.map(k=>`<label class="tk"><input type="checkbox" id="t-${k.k}" data-t="${k.k}"><b>${k.n}</b><p data-tp="${k.k}"></p></label>`).join('');
+$('tted').innerHTML=TK.filter(k=>k.x).map(k=>`<label style="display:block;margin-bottom:12px">${k.n}<textarea id="x-${k.k}" data-tt="${k.k}" rows="4"></textarea></label>`).join('')+'<p class="sub" style="margin:0">במקום {מקדמה} יופיעו האחוז והסכום המחושב. שורה שמתחילה במקף היא תת-סעיף. שדה ריק מחזיר את הנוסח המקורי.</p>';
 function drawCu(){$('cus').innerHTML=S.cu.map((c,i)=>`<div class="cu"><input id="c-n${i}" data-c="${i}.n" aria-label="תיאור" placeholder="תיאור"><input id="c-q${i}" data-c="${i}.q" inputmode="decimal" aria-label="כמות" placeholder="כמות"><input id="c-p${i}" data-c="${i}.p" inputmode="decimal" aria-label="מחיר ליחידה" placeholder="מחיר"><button data-cx="${i}" aria-label="מחיקת השורה">×</button></div>`).join('')}
 const val=(e,v)=>{v=v??'';if(e&&document.activeElement!==e&&e.value!==String(v))e.value=v};
 function sync(){
@@ -290,11 +308,14 @@ function sync(){
  for(const b of $$('[data-fl]'))b.setAttribute('aria-pressed',(S.fl[b.dataset.fl]||[]).includes(b.dataset.v));
  for(const b of $$('[data-ship]'))b.setAttribute('aria-pressed',S.ship===b.dataset.ship);
  $('l-fee').hidden=S.ship!=='deliver';$('l-place').hidden=S.ship!=='deliver';
+ for(const e of $$('[data-tt]'))val(e,set.tt?.[e.dataset.tt]??TK.find(k=>k.k===e.dataset.tt).x);
  const c=calc(),g=num(S.guests),row=(a,b,k='')=>`<div class="${k}"><span>${a}</span><span>${b}</span></div>`;
+ for(const k of TK){$('t-'+k.k).checked=!!S.tk[k.k];document.querySelector(`[data-tp="${k.k}"]`).textContent=k.x?term(k,c).replace(k.n+':','').trim():'שם מלא, חתימה ותאריך של המזמין'}
+ $('tkall').textContent=TK.every(k=>S.tk[k.k])?'ניקוי הסימון':'סימון הכול';
  $('lines').innerHTML=c.L.length?c.L.map(l=>`<li><span>${esc(l.n)}${l.q!==1?' × '+l.q:''}</span><span>${l.sum==null?'חסר מחיר':nis(l.sum)}</span></li>`).join(''):'<li>בחרו תפריט או מגשים, והסכום יחושב כאן.</li>';
  $('tot').innerHTML=(c.disc||c.fee?row('פריטים',nis(c.food)):'')+(c.disc?row('הנחה','\u200e-'+nis(c.disc)):'')+(c.fee?row('שינוע',nis(c.fee)):'')+row('לפני מע״מ',nis(c.net))+row(`מע״מ ${vatOf()}%`,nis(c.vat))+row('סה״כ',nis(c.total),'big')+(g&&c.total?row(`לסועד (${g}), כולל מע״מ`,nis(r2(c.total/g)),'per'):'');
  $('bt').textContent=nis(c.total);$('bs').textContent=c.miss.length?'חסר מחיר לפריט אחד לפחות':'כולל מע״מ';
- $('old').hidden=!(S.pr&&(Object.keys(S.pr).some(k=>cur(k)!==S.pr[k])||(S.vat!=null&&S.vat!==num(set.vat))));
+ $('old').hidden=!(S.pr&&(Object.keys(S.pr).some(k=>cur(k)!==S.pr[k])||(S.vat!=null&&S.vat!==num(set.vat))||(S.dep!=null&&S.tk.dep&&S.dep!==num(set.dep))||TK.some(k=>S.tk[k.k]&&S.tx?.[k.k]!=null&&S.tx[k.k]!==(set.tt?.[k.k]??k.x))));
  LS.set('mq-draft',S);
 }
 const tog=(a,v,one)=>a.includes(v)?a.filter(x=>x!==v):one?[v]:[...a,v];
@@ -333,6 +354,7 @@ document.addEventListener('visibilitychange',()=>document.visibilityState==='vis
 function save(quiet){const c=calc();if(!c.L.length&&!S.name.trim()){toast('אין עדיין מה לשמור');return}
  S.id||='q'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);S.issued||=iso(new Date());S.vat=vatOf();S.days??=num(set.days);
  const pr={};for(const p of PK)if(S.pk[p.id]?.on)pr[p.id]=price(p.id);for(const i of IT)if(num(S.q[i.id])&&price(i.id)!=null)pr[i.id]=price(i.id);S.pr=pr;
+ S.dep=depOf();S.tx=Object.fromEntries(TK.filter(k=>k.x&&S.tk[k.k]).map(k=>[k.k,raw(k)]));LS.set('mq-tk',S.tk);
  putQ({...clone(S),total:c.total,updated:Date.now()});sync();if(!quiet)toast('ההצעה נשמרה')}
 function drawList(){const f=$('i-find').value.trim().toLowerCase();
  const a=quotes.filter(q=>!f||[q.name,q.event,q.no,q.contact,q.phone].join(' ').toLowerCase().includes(f)).sort((x,y)=>(y.updated||0)-(x.updated||0));
@@ -343,34 +365,42 @@ const imgs={};for(const[n,u]of[['p1','page1.jpg'],['p2','page2.jpg'],['logo','mo
 async function render(){let best=await sheet(1);for(const q of[.9,.8]){if(best.length<2)break;const o=await sheet(q);if(o.length<best.length)best=o}return best}
 async function sheet(g){
  await Promise.all([400,600,700].flatMap(w=>[document.fonts.load(w+' 20px Noto','אבג ₪'),document.fonts.load(w+' 20px Noto','123 Abc')]).concat(Object.values(imgs).map(i=>i.decode().catch(()=>{}))));
- /* the sheet is 1240 x 1754. The artwork takes the left edge from y=1015 down, so the table keeps to L..R and the event details sit above the artwork */
- const c=calc(),K=1.5,W=1240,H=1754,R=1150,L=436,CQ=742,CP=618,END=1650,ink='#0d0e0c',soft='#6a5553',out=[];let x,y;
+ /* the sheet is 1240 x 1754. Free width: from x=270 down to y=1275, from x=420 down to y=1440, artwork on both sides below that */
+ const c=calc(),K=1.5,W=1240,H=1754,R=1156,L=270,CQ=650,CP=478,T1=1275,END=1438,ink='#0d0e0c',soft='#6a5553',out=[];let x,y;
+ const left=yy=>yy>T1?420:L;
  const T=(s,px,py,z=26,w=400,al='right',col=ink)=>{x.font=`${w} ${z}px Noto, Arial`;x.fillStyle=col;x.textAlign=al;x.fillText(s,px,py)};
  const wrap=(s,mw,z,w=400)=>{x.font=`${w} ${z}px Noto, Arial`;const o=[];for(const par of String(s).split('\n')){let l='';for(let wd of par.split(' ')){const t=l?l+' '+wd:wd;if(x.measureText(t).width>mw&&l){o.push(l);l=wd}else l=t;while(x.measureText(l).width>mw){let n=l.length;while(n>1&&x.measureText(l.slice(0,n)).width>mw)n--;o.push(l.slice(0,n));l=l.slice(n)}}o.push(l)}return o};
  const hr=(yy,a=L,b=R,t=1.5,col=ink)=>{x.fillStyle=col;x.fillRect(a,yy,b-a,t)};
  const page=()=>{const v=document.createElement('canvas');v.width=W*K;v.height=H*K;x=v.getContext('2d');x.scale(K,K);x.direction='rtl';x.fillStyle='#fef5f3';x.fillRect(0,0,W,H);const first=!out.length,bg=imgs[first?'p1':'p2'],l=imgs.logo;if(bg.naturalWidth)x.drawImage(bg,0,0,W,H);
-  if(!first&&l.naturalWidth)x.drawImage(l,W/2-100,56,200,200*l.naturalHeight/l.naturalWidth);out.push(v);y=first?560:356};
+  if(!first&&l.naturalWidth)x.drawImage(l,W/2-85,50,170,170*l.naturalHeight/l.naturalWidth);out.push(v);y=first?462:282};
  const head=()=>{T('פריט',R,y,21,600,'right',soft);T('כמות',CQ,y,21,600,'center',soft);T('מחיר',CP,y,21,600,'center',soft);T('סה״כ',L,y,21,600,'left',soft);hr(y+11);y+=11};
- const room=(h,tbl)=>{if(y+h>END){page();if(tbl)head()}};
+ const room=(h,tbl)=>{if(y+h>(tbl?T1:END)){page();if(tbl)head()}};
+ /* flowing text: the part before the first colon is bold, lines that start with a hyphen are indented, and each line fits the free width at its own height */
+ const flow=(s,z,draw)=>{const lh=Math.round(z*1.34),sp=z*.26;let n=0;const y0=y;s.split('\n').forEach((par,pi)=>{const sub=/^-\s/.test(par),ws=par.replace(/^-\s*/,'').replace(/\+(\d+)/g,'\u2066+$1\u2069').split(/\s+/),bi=pi?-1:ws.findIndex(w=>w.endsWith(':')),r=sub?R-26:R;let px=r,fresh=true;
+   const nl=()=>{if(draw&&y+lh>END){page();y-=lh*.4}y+=lh;n++;px=r;fresh=true};nl();if(sub&&draw)T('-',R-6,y,z);
+   ws.forEach((w,i)=>{const b=i<=bi?700:400;x.font=`${b} ${z}px Noto, Arial`;const m=x.measureText(w).width;if(!fresh&&px-m<left(y))nl();if(draw)T(w,px,y,z,b);px-=m+sp;fresh=false})});if(!draw)y=y0;return n*lh};
  page();
  const iss=S.issued||iso(new Date()),till=new Date(pd(iss));till.setDate(till.getDate()+num(S.days??set.days));
- T('הצעת מחיר',R,y,58,700);T([S.no&&'מס׳ '+S.no,fd(iss)].filter(Boolean).join('  |  '),L,y,24,400,'left',soft);
- const info=[['לכבוד',[S.name.trim(),S.contact.trim()].filter(Boolean).join('\n')],['אירוע',S.event.trim()],['מועד',[fdw(S.date),S.time&&'בשעה '+S.time].filter(Boolean).join('\n')],['סועדים',num(S.guests)?String(num(S.guests)):''],['מקום',S.ship==='onsite'?'מורקפה, קיבוץ עלומים':S.ship==='deliver'?S.place.trim():'']].filter(r=>r[1]);
- let z=27,blk;for(;;z--){blk=info.map(([a,b])=>[a,wrap(b,276,z,600)]);if(blk.reduce((n,[,l])=>n+l.length*(z+7)+44,0)<470||z<15)break}
- let sy=536;for(const[a,ls]of blk){T(a,360,sy,21,400,'right',soft);for(const l of ls){sy+=z+7;T(l,360,sy,z,600)}sy+=44}
- y+=66;head();
- for(const l of c.L){const nm=wrap(l.n,l.pr==null?300:330,28,600),ds=l.d.flatMap(d=>wrap((l.pk?'- ':'')+d,l.pk?R-L:330,23)),h=nm.length*34+(ds.length*30+24)*g;room(Math.min(h,520),1);y+=34*g+4;
+ T(fd(iss),84,92,25,600,'left');if(S.no)T('הצעה מס׳ '+S.no,84,124,22,400,'left',soft);
+ T('הצעת מחיר',R,y,50,700);y+=20;
+ const info=[['לכבוד',[S.name.trim(),S.contact.trim()].filter(Boolean).join(', ')],['אירוע',S.event.trim()],['מועד',[fdw(S.date),S.time&&'בשעה '+S.time].filter(Boolean).join(' ')],['סועדים',num(S.guests)?String(num(S.guests)):''],['מקום',S.ship==='onsite'?'מורקפה, קיבוץ עלומים':S.ship==='deliver'?S.place.trim():'']].filter(r=>r[1]);
+ for(const[a,b]of info){y+=34;x.font='700 26px Noto, Arial';const m=x.measureText(a+': ').width+4;T(a+':',R,y,26,700);wrap(b,R-L-m,26).forEach((l,i)=>{if(i)y+=32;T(l,R-m,y,26)})}
+ y+=46;head();
+ for(const l of c.L){const nm=wrap(l.n,l.pr==null?430:R-CQ-70,28,600),ds=l.d.flatMap(d=>wrap((l.pk?'- ':'')+d,l.pk?R-L:R-CQ-70,23)),h=nm.length*34+(ds.length*30+24)*g;room(Math.min(h,520),1);y+=34*g+4;
   T(l.qt,CQ,y,l.pk||l.qt.length>5?24:26,400,'center');T(l.pr==null?'':nis(l.pr),CP,y,26,400,'center');T(l.sum==null?'':nis(l.sum),L,y,27,600,'left');
-  nm.forEach((s,i)=>T(s,R,y+i*34,28,600));y+=(nm.length-1)*34;for(const s of ds){if(y+30>END){page();head();y+=6}y+=30*g;T(s,R,y,23,400,'right',soft)}y+=18*g;hr(y,L,R,1,'#eac6c0')}
+  nm.forEach((s,i)=>T(s,R,y+i*34,28,600));y+=(nm.length-1)*34;for(const s of ds){if(y+30>T1){page();head();y+=6}y+=30*g;T(s,R,y,23,400,'right',soft)}y+=18*g;hr(y,L,R,1,'#eac6c0')}
  const tr=[];if(c.disc||c.fee)tr.push(['סה״כ פריטים',nis(c.food)]);if(c.disc)tr.push([S.dtype==='p'?`הנחה ${num(S.disc)}%`:'הנחה','\u200e-'+nis(c.disc)]);if(c.fee)tr.push(['שינוע',nis(c.fee)]);tr.push(['סה״כ לפני מע״מ',nis(c.net)],[`מע״מ ${vatOf()}%`,nis(c.vat)]);
- const nt=[...(S.notes.trim()?[['הערות',S.notes.trim()]]:[]),['תנאים',[num(S.days??set.days)?'ההצעה בתוקף עד '+fd(iso(till))+'.':'',S.ship==='pickup'?'המחיר אינו כולל שינוע.':S.ship==='deliver'&&!c.fee?'עלות השינוע תתואם בנפרד.':'',String(set.terms).trim()].filter(Boolean).join('\n')]].filter(n=>n[1]);
- const M=836;room((tr.length*36+36)*g+64);const y0=y;y+=14*g;for(const[a,b]of tr){y+=36*g;T(a,M-16,y,25);T(b,L+16,y,25,600,'left')}
- y+=22*g;x.fillStyle='#e8d25c';x.fillRect(L,y,M-L,64);T('סה״כ לתשלום',M-16,y+43,29,700);T(nis(c.total),L+16,y+43,32,700,'left');y+=64;
+ const tm=terms(c),basic=[num(S.days??set.days)?'ההצעה בתוקף עד '+fd(iso(till))+'.':'',S.ship==='pickup'?'המחיר אינו כולל שינוע.':S.ship==='deliver'&&!c.fee?'עלות השינוע תתואם בנפרד.':'',String(set.terms).trim()].filter(Boolean).join('\n');
+ const nt=[...(S.notes.trim()?[['הערות',S.notes.trim()]]:[]),...(basic?[[tm.length?'תוקף':'תנאים',basic]]:[])];
+ const th=(tr.length*36+36)*g+64;room(th);const y0=y,A=left(y+th),M=A+416;y+=14*g;for(const[a,b]of tr){y+=36*g;T(a,M-16,y,25);T(b,A+16,y,25,600,'left')}
+ y+=22*g;x.fillStyle='#e8d25c';x.fillRect(A,y,M-A,64);T('סה״כ לתשלום',M-16,y+43,29,700);T(nis(c.total),A+16,y+43,32,700,'left');y+=64;
  /* notes sit beside the totals when they fit there, below them when they don't */
  const side=nt.map(([a,b])=>[a,wrap(b,R-M-30,23)]),sh=side.reduce((n,[,l])=>n+l.length*31+44,0);
- if(y0+50+sh-44<END){let q=y0+50;for(const[a,ls]of side){T(a,R,q,25,700);for(const l of ls){q+=31;T(l,R,q,23)}q+=44}}
- else{y+=50;for(const[a,b]of nt){const ls=wrap(b,R-L,24);room(70);if(y<400)y+=20;T(a,R,y,25,700);for(const l of ls){room(32);y+=32;T(l,R,y,24)}y+=46}}
- out.forEach((cv,i)=>{x=cv.getContext('2d');let f=22;const b=String(set.biz).replace(/\n/g,' | ').replace(/https?:\/\/\S+/g,'\u2066$&\u2069');do{x.font=`600 ${f}px Noto, Arial`}while(x.measureText(b).width>R-L&&--f>13);T(b,R,H-44,f,600);if(out.length>1)T(`עמוד ${i+1} מתוך ${out.length}`,L,H-72,19,400,'left',soft)});
+ if(y0+50+sh-44<END){let q=y0+50;for(const[a,ls]of side){T(a,R,q,25,700);for(const l of ls){q+=31;T(l,R,q,23)}q+=44}y=Math.max(y,q-44)}
+ else for(const[a,b]of nt){y+=16;flow(a+':\n'+b,23,1)}
+ if(tm.length){y+=30;tm.forEach((s,i)=>{const h=flow(s,23),hd=i?0:38;if(y+h+hd>END&&h+hd<700){page()}if(!i){y+=26;T('תנאים',R,y,27,700);y+=4}flow(s,23,1);y+=13})}
+ if(S.tk.sig){room(130);y+=58;T('אישור המזמין:',R,y,25,700);y+=52;const l=left(y+10),wd=(R-l-48)/3;['שם מלא','חתימה','תאריך'].forEach((s,i)=>{const r=R-i*(wd+24);T(s,r,y,23);const m=x.measureText(s).width+10;hr(y+4,r-wd,r-m,1.5)});y+=20}
+ out.forEach((cv,i)=>{x=cv.getContext('2d');let f=21;const b=String(set.biz).replace(/\n/g,' | ').replace(/https?:\/\/\S+/g,'\u2066$&\u2069');do{x.font=`600 ${f}px Noto, Arial`}while(x.measureText(b).width>425&&--f>12);T(b,626,H-46,f,600,'center');if(out.length>1)T(`עמוד ${i+1} מתוך ${out.length}`,626,H-76,18,400,'center',soft)});
  return out;
 }
 const toBlob=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
@@ -383,7 +413,7 @@ async function toPdf(cs){const en=new TextEncoder(),parts=[],off=[];let len=0;co
  const x0=len;add(`xref\n0 ${off.length}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${off.length}/Root 1 0 R>>\nstartxref\n${x0}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
 function text(){const c=calc(),iss=S.issued||iso(new Date()),d=new Date(pd(iss));d.setDate(d.getDate()+num(S.days??set.days));
  return['*הצעת מחיר ממורקפה*',S.no&&'מס׳ '+S.no,S.name&&'לכבוד: '+S.name,S.event&&'אירוע: '+S.event,(S.date||S.time)&&'מועד: '+[fdw(S.date),S.time&&'בשעה '+S.time].filter(Boolean).join(' '),num(S.guests)&&'סועדים: '+num(S.guests),'',
- ...c.L.flatMap(l=>[`• ${l.n}${l.q!==1?' × '+l.q:''}: ${l.sum==null?'':nis(l.sum)}`,...l.d.map(x=>'   '+x)]),'',c.disc&&'הנחה: '+nis(c.disc),c.fee&&'שינוע: '+nis(c.fee),'לפני מע״מ: '+nis(c.net),`מע״מ ${vatOf()}%: `+nis(c.vat),'*סה״כ לתשלום: '+nis(c.total)+'*','',S.notes.trim(),num(S.days??set.days)&&'בתוקף עד '+fd(iso(d)),S.ship==='pickup'&&'המחיר אינו כולל שינוע.',S.ship==='deliver'&&!c.fee&&'עלות השינוע תתואם בנפרד.',String(set.terms).trim(),'',set.biz].filter((l,i,a)=>typeof l==='string'&&!(l===''&&a[i-1]==='')).join('\n')}
+ ...c.L.flatMap(l=>[`• ${l.n}${l.q!==1?' × '+l.q:''}: ${l.sum==null?'':nis(l.sum)}`,...l.d.map(x=>'   '+x)]),'',c.disc&&'הנחה: '+nis(c.disc),c.fee&&'שינוע: '+nis(c.fee),'לפני מע״מ: '+nis(c.net),`מע״מ ${vatOf()}%: `+nis(c.vat),'*סה״כ לתשלום: '+nis(c.total)+'*','',S.notes.trim(),num(S.days??set.days)&&'בתוקף עד '+fd(iso(d)),S.ship==='pickup'&&'המחיר אינו כולל שינוע.',S.ship==='deliver'&&!c.fee&&'עלות השינוע תתואם בנפרד.',String(set.terms).trim(),'',...terms(c).flatMap(x=>[x,'']),set.biz].filter((l,i,a)=>typeof l==='string'&&!(l===''&&a[i-1]==='')).join('\n')}
 let pdfBlob=null,pngs=[],urls=[],tok=0;
 async function preview(){const my=++tok,c=calc(),p=problem(c);$('block').textContent=p;$('block').hidden=!p;pdfBlob=null;
  for(const i of['pdf','png','copy'])$(i).disabled=!!p;$('wa').hidden=!!p;outNote();
@@ -398,7 +428,7 @@ async function dl(blob,name){if(!blob)return toast('הקובץ עוד בהכנה
 
 /* ---------- events ---------- */
 const APP=!self.claude,mob=matchMedia('(pointer:coarse)').matches;
-const JP=[['s-ev','פרטים'],['s-pk','תפריטים'],['s-sv','מלוחים'],['s-sw','מתוקים'],['s-mo','תוספות'],['s-sh','שינוע והערות'],['s-sum','סיכום']];
+const JP=[['s-ev','פרטים'],['s-pk','תפריטים'],['s-sv','מלוחים'],['s-sw','מתוקים'],['s-mo','תוספות'],['s-sh','שינוע והערות'],['s-tk','תנאים'],['s-sum','סיכום']];
 $('jump').innerHTML=JP.map(([i,t])=>`<button data-j="${i}">${t}</button>`).join('');
 {let at='';const mark=()=>{if(view!=='build')return;let c=JP[0][0];for(const[i]of JP)if($(i).getBoundingClientRect().top<150)c=i;if(c===at)return;at=c;for(const b of $$('[data-j]')){const on=b.dataset.j===c;b.classList.toggle('at',on);if(on){const j=$('jump'),r=b.getBoundingClientRect(),q=j.getBoundingClientRect();if(r.left<q.left||r.right>q.right)j.scrollBy({left:r.left-q.left-q.width/2+r.width/2})}}};addEventListener('scroll',mark,{passive:true});setTimeout(mark,50)}
 let Z=LS.get('mq-zoom')||1;const zoom=()=>{document.documentElement.style.zoom=Z===1?'':Z;$('big').setAttribute('aria-label',Z>1.2?'א+ חזרה לגודל טקסט רגיל':'א+ הגדלת הטקסט')};zoom();
@@ -416,7 +446,7 @@ if(APP){navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.stora
 const VW=['build','preview','saved','prices'];
 function go(v,push=true){view=VW.includes(v)?v:'build';for(const n of VW)$('v-'+n).hidden=n!==view;for(const b of $$('nav [data-go]'))b.toggleAttribute('aria-current',false),(b.dataset.go===view||(view==='preview'&&b.dataset.go==='build'))&&b.setAttribute('aria-current','page');$('bar').hidden=view!=='build';if(push&&location.hash!=='#'+view)location.hash=view;scrollTo(0,0);if(push)$('main').focus({preventScroll:true});if(view==='preview')preview();if(view==='saved'){drawList();sync2()}}
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==view&&VW.includes(v))go(v,false)});
-function load(q){S={...blank(),...clone(q)};delete S.total;delete S.updated;drawCu();sync()}
+function load(q){S={...blank(),tk:{},...clone(q)};delete S.total;delete S.updated;drawCu();sync()}
 document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
  if(b.id==='skip'){e.preventDefault();return $('main').focus()}
  if(d.go)return go(d.go);
@@ -433,25 +463,28 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b
  else if(d.fl)S.fl[d.fl]=tog(S.fl[d.fl]||[],d.v);
  else if(d.st){const id=d.id,i=IT.find(i=>i.id===id),n=i?num(S.q[id]):dnOf(id);setQty(id,i?.u==='לאדם'&&!n&&+d.st>0?num(S.guests)||1:n+ +d.st)}
  else if(d.ship)S.ship=d.ship;
+ else if(b.id==='tkall'){const on=!TK.every(k=>S.tk[k.k]);S.tk=Object.fromEntries(TK.map(k=>[k.k,on]));LS.set('mq-tk',S.tk)}
  else if(b.id==='cuadd'){S.cu.push({n:'',q:'1',p:''});drawCu();sync();return $('c-n'+(S.cu.length-1)).focus()}
  else if(d.cx){S.cu.splice(+d.cx,1);drawCu()}
- else if(b.id==='fresh'){S.pr=null;S.vat=null}
+ else if(b.id==='fresh'){S.pr=null;S.vat=null;S.tx=null;S.dep=null}
  else if(b.id==='save')return save();
  else if(b.id==='new'){const o=S;S=blank();drawCu();sync();scrollTo(0,0);return toast('נפתחה הצעה חדשה',()=>load(o))}
  else if(b.id==='pdf'){dl(pdfBlob,fname('pdf'));return save(1)}
  else if(b.id==='png'){save(1);return dl(pngs[0],fname('png')).then(ok=>ok&&pngs.length>1&&toast('נשמר העמוד הראשון. להצעה של כמה עמודים עדיף PDF.'))}
  else if(b.id==='wa')return save(1);
  else if(b.id==='copy'){navigator.clipboard.writeText(text()).then(()=>toast('הטקסט הועתק'),()=>toast('ההעתקה נחסמה בדפדפן'));return save(1)}
- else if(d.qo||d.qd){const q=quotes.find(q=>q.id===(d.qo||d.qd));if(!q)return;load(d.qo?q:{...q,id:'',no:'',date:'',time:'',status:'טיוטה',issued:'',pr:null,vat:null});go('build');return d.qd&&toast('נוצר עותק לפי המחירון הנוכחי')}
+ else if(d.qo||d.qd){const q=quotes.find(q=>q.id===(d.qo||d.qd));if(!q)return;load(d.qo?q:{...q,id:'',no:'',date:'',time:'',status:'טיוטה',issued:'',pr:null,vat:null,tx:null,dep:null});go('build');return d.qd&&toast('נוצר עותק לפי המחירון הנוכחי')}
  else if(d.qx){const q=quotes.find(q=>q.id===d.qx);if(!q)return;delQ(q.id);if(S.id===q.id)S.id='';return toast('ההצעה נמחקה',()=>{putQ(q);drawList()})}
  else return;
  sync()});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
- if(d.k){S[d.k]=d.k==='days'?num(t.value):t.value}
+ if(d.t){S.tk={...S.tk,[d.t]:t.checked};LS.set('mq-tk',S.tk)}
+ else if(d.tt){const v=t.value.trim();set.tt={...set.tt};if(v)set.tt[d.tt]=v;else delete set.tt[d.tt];saveSet()}
+ else if(d.k){S[d.k]=d.k==='days'?num(t.value):t.value}
  else if(d.n)setQty(d.n,num(t.value));
  else if(d.c){const[i,k]=d.c.split('.');S.cu[i][k]=t.value}
  else if(d.ask||d.pp){const id=d.ask||d.pp,v=t.value.trim();if(v===''){delete set.prices[id];if(d.ask&&S.pr)delete S.pr[id]}else{set.prices[id]=num(v);if(d.ask&&S.pr)S.pr[id]=num(v)}saveSet()}
- else if(d.s){set[d.s]=d.s==='vat'||d.s==='days'?num(t.value):t.value;saveSet()}
+ else if(d.s){set[d.s]=d.s==='vat'||d.s==='days'||d.s==='dep'?num(t.value):t.value;saveSet()}
  else if(t.id==='i-find')return drawList();
  else return;
  sync()});
