@@ -87,7 +87,7 @@ section{scroll-margin-top:72px}
 <div>
 <div id="inst" hidden><b>כדאי להוסיף את הכלי למסך הבית</b><span id="insttxt"></span><span style="display:flex;gap:8px"><button class="main" id="instgo" hidden>הוספה למסך הבית</button><button id="instno">סגירה</button></span></div>
 <div id="jump" role="navigation" aria-label="קפיצה לחלק בהצעה"></div>
-<section id="s-ev"><h2>פרטי האירוע</h2>
+<section id="s-ev"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px"><h2>פרטי האירוע</h2><button data-reset>איפוס ההצעה</button></div>
 <div class="f">
 <label class="w">לקוח<input id="i-name" data-k="name" autocomplete="off" placeholder="שם הארגון או המזמין/ה"></label>
 <label>איש קשר<input id="i-contact" data-k="contact" autocomplete="off"></label>
@@ -155,7 +155,7 @@ section{scroll-margin-top:72px}
 </style>
 <aside class="sum" id="s-sum" aria-label="סיכום ההצעה"><h2>סיכום</h2><ol id="lines"></ol><div class="tot" id="tot"></div>
 <p class="warn" id="old" hidden>ההצעה מוצגת לפי המחירים והתנאים שנשמרו בה. <button id="fresh">עדכון למחירון הנוכחי</button></p>
-<div class="acts"><button class="main" data-go="preview">תצוגה ושליחה</button><button id="save">שמירת ההצעה</button><button id="new">הצעה חדשה</button></div></aside>
+<div class="acts"><button class="main" data-go="preview">תצוגה ושליחה</button><button id="save">שמירת ההצעה</button><button data-reset>איפוס ההצעה</button></div></aside>
 </div>
 
 <style>
@@ -174,7 +174,7 @@ section{scroll-margin-top:72px}
 <div class="out"><button class="main" id="share" style="grid-column:1/-1" hidden>שליחת ה-PDF ללקוח</button><button id="pdf">שמירת PDF</button><a class="btn" id="wa" target="_blank" rel="noopener">טקסט בוואטסאפ</a><button id="copy">העתקת הטקסט</button><button id="png">שמירה כתמונה</button></div>
 <p class="sub" style="margin:0"><span id="outnote"></span></p>
 <div id="pages"></div>
-<button data-go="build">חזרה לעריכה</button>
+<div class="out"><button data-go="build">חזרה לעריכה</button><button data-reset>הצעה חדשה</button></div>
 </div>
 
 <div id="v-saved" class="narrow" hidden><h2 style="margin-bottom:12px">הצעות שמורות</h2>
@@ -189,6 +189,15 @@ section{scroll-margin-top:72px}
 <label class="w">תנאי נוסף שמופיע תמיד, בלי סימון<textarea id="s-terms" data-s="terms" rows="3" placeholder="ריק כרגע."></textarea></label></div></div>
 </main>
 <div id="bar" role="region" aria-label="סכום ההצעה"><div class="wrap"><div aria-live="polite" aria-atomic="true"><b id="bt"></b><small id="bs"></small></div><button data-go="preview">תצוגה ושליחה</button></div></div>
+<style>
+#rst{border:0;border-radius:14px;padding:22px 20px;width:min(430px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}#rst::backdrop{background:#0d0e0cb0}
+#rst form{display:grid;gap:10px}#rst h2{font-size:24px}#rst .big{display:grid;grid-template-columns:100%;justify-items:start;text-align:start;padding:11px 16px;line-height:1.35}#rst .big span{font-weight:400;font-size:16px;color:var(--soft)}
+</style>
+<dialog id="rst" aria-labelledby="rsth"><form method="dialog"><h2 id="rsth">איך להתחיל?</h2>
+<button class="big" value="blank">דף ריק<span>מוחק את כל מה שמולא בטופס</span></button>
+<button class="big" value="last" id="rlast">להשתמש בהצעה הקודמת<span id="rlastn"></span></button>
+<button class="big" value="undo" id="rundo">להחזיר את מה שהיה לפני האיפוס<span id="rundon"></span></button>
+<button value="">ביטול</button></form></dialog>
 <div id="toast" role="status" hidden><span></span><button hidden>ביטול</button></div>
 
 <script>
@@ -349,7 +358,7 @@ $('gform').addEventListener('submit',async e=>{e.preventDefault();$('gbtn').disa
  catch(x){$('gerr').textContent=x.off?'אין חיבור לאינטרנט.':x.message||'הכניסה לא הצליחה. נסו שוב.';$('gpass').select()}finally{$('gbtn').disabled=false}});
 async function logout(){if(Object.keys(out).length||outSet){await sync2();if(Object.keys(out).length||outSet)return toast('יש שינויים שעוד לא עלו לשרת. צאו כשיהיה חיבור.')}
  try{await api({action:'logout'})}catch(e){if(e.status!==401)return toast('היציאה לא הצליחה, אין חיבור.')}
- for(const k of['mq-quotes','mq-set','mq-draft','mq-out','mq-outset'])try{localStorage.removeItem(k)}catch{}quotes=[];set={...DEF};S=blank();drawCu();sync();drawList();gate()}
+ for(const k of['mq-quotes','mq-set','mq-draft','mq-out','mq-outset','mq-prev'])try{localStorage.removeItem(k)}catch{}quotes=[];set={...DEF};S=blank();drawCu();sync();drawList();gate()}
 document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'&&sync2());addEventListener('online',sync2);
 function save(quiet){const c=calc();if(!c.L.length&&!S.name.trim()){toast('אין עדיין מה לשמור');return}
  S.id||='q'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);S.issued||=iso(new Date());S.vat=vatOf();S.days??=num(set.days);
@@ -447,6 +456,15 @@ const VW=['build','preview','saved','prices'];
 function go(v,push=true){view=VW.includes(v)?v:'build';for(const n of VW)$('v-'+n).hidden=n!==view;for(const b of $$('nav [data-go]'))b.toggleAttribute('aria-current',false),(b.dataset.go===view||(view==='preview'&&b.dataset.go==='build'))&&b.setAttribute('aria-current','page');$('bar').hidden=view!=='build';if(push&&location.hash!=='#'+view)location.hash=view;scrollTo(0,0);if(push)$('main').focus({preventScroll:true});if(view==='preview')preview();if(view==='saved'){drawList();sync2()}}
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==view&&VW.includes(v))go(v,false)});
 function load(q){S={...blank(),tk:{},...clone(q)};delete S.total;delete S.updated;drawCu();sync()}
+/* start over: an empty form, a copy of the latest saved quote, or what the last reset cleared */
+const filled=q=>!!q&&(PK.some(p=>q.pk?.[p.id]?.on)||Object.keys(q.q||{}).length>0||(q.cu||[]).some(c=>c.n||c.p)||['name','contact','phone','event','notes','date'].some(k=>String(q[k]||'').trim()));
+const latest=()=>[...quotes].sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
+const label=q=>[q.name||'ללא שם לקוח',q.event,q.total&&nis(num(q.total))].filter(Boolean).join(' | ');
+const copyOf=q=>({...q,id:'',no:'',date:'',time:'',status:'טיוטה',issued:'',pr:null,vat:null,tx:null,dep:null});
+function resetAsk(){const l=latest(),p=LS.get('mq-prev');$('rlast').hidden=!l;$('rundo').hidden=!filled(p);if(l)$('rlastn').textContent=label(l)+'. התאריך והמספר מתאפסים.';if(filled(p))$('rundon').textContent=label(p);$('rst').returnValue='';$('rst').showModal()}
+$('rst').addEventListener('close',()=>{const v=$('rst').returnValue;if(!v)return;const was=clone(S),had=filled(was),l=latest(),p=LS.get('mq-prev');if(had)LS.set('mq-prev',{...was,total:calc().total});
+ if(v==='blank'){S=blank();drawCu();sync()}else if(v==='last'&&l)load(copyOf(l));else if(v==='undo'&&p)load(p);go('build');
+ toast(v==='blank'?'הטופס נוקה':v==='last'?'ההצעה הקודמת הועתקה. כדאי לבדוק את שם הלקוח.':'ההצעה הוחזרה',had?()=>load(was):null)});
 document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
  if(b.id==='skip'){e.preventDefault();return $('main').focus()}
  if(d.go)return go(d.go);
@@ -468,12 +486,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b
  else if(d.cx){S.cu.splice(+d.cx,1);drawCu()}
  else if(b.id==='fresh'){S.pr=null;S.vat=null;S.tx=null;S.dep=null}
  else if(b.id==='save')return save();
- else if(b.id==='new'){const o=S;S=blank();drawCu();sync();scrollTo(0,0);return toast('נפתחה הצעה חדשה',()=>load(o))}
+ else if('reset' in d)return resetAsk();
  else if(b.id==='pdf'){dl(pdfBlob,fname('pdf'));return save(1)}
  else if(b.id==='png'){save(1);return dl(pngs[0],fname('png')).then(ok=>ok&&pngs.length>1&&toast('נשמר העמוד הראשון. להצעה של כמה עמודים עדיף PDF.'))}
  else if(b.id==='wa')return save(1);
  else if(b.id==='copy'){navigator.clipboard.writeText(text()).then(()=>toast('הטקסט הועתק'),()=>toast('ההעתקה נחסמה בדפדפן'));return save(1)}
- else if(d.qo||d.qd){const q=quotes.find(q=>q.id===(d.qo||d.qd));if(!q)return;load(d.qo?q:{...q,id:'',no:'',date:'',time:'',status:'טיוטה',issued:'',pr:null,vat:null,tx:null,dep:null});go('build');return d.qd&&toast('נוצר עותק לפי המחירון הנוכחי')}
+ else if(d.qo||d.qd){const q=quotes.find(q=>q.id===(d.qo||d.qd));if(!q)return;load(d.qo?q:copyOf(q));go('build');return d.qd&&toast('נוצר עותק לפי המחירון הנוכחי')}
  else if(d.qx){const q=quotes.find(q=>q.id===d.qx);if(!q)return;delQ(q.id);if(S.id===q.id)S.id='';return toast('ההצעה נמחקה',()=>{putQ(q);drawList()})}
  else return;
  sync()});
