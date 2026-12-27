@@ -344,7 +344,13 @@ module.exports = async function handler(req, res) {
   // only pay the auth-check cost (KV read + scrypt) when a key is actually
   // sent — ordinary visitors' public GETs never send one, so this stays
   // cheap on the hot path everyone hits
-  const isAdmin = (typeof givenKey === "string" && givenKey) ? await checkAuth(givenKey) : false;
+  let isAdmin = false;
+  if (typeof givenKey === "string" && givenKey) {
+    // GET guesses count toward the same lockout as POST ones (POST does its own counting below)
+    const blocked = req.method === "GET" && (await isRateLimited(clientIp(req)));
+    isAdmin = !blocked && (await checkAuth(givenKey));
+    if (!isAdmin && !blocked && req.method === "GET") await recordFailure(clientIp(req));
+  }
 
   /* ------------------------------- GET ------------------------------- */
   if (req.method === "GET") {
